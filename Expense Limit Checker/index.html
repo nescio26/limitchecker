@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Expense Limit Checker</title>
+
+<!-- PWA Manifest -->
+<link rel="manifest" href="manifest.json">
+
+<!-- App Icons -->
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="theme-color" content="#1a7b56">
+
+<style>
+    :root {
+        --primary: #1a7b56;
+        --primary-dark: #145a40;
+        --danger: #d9534f;
+        --bg: #f5f6f7;
+        --white: #ffffff;
+        --text: #2c3e50;
+    }
+
+    body {
+        font-family: Arial, sans-serif;
+        background: var(--bg);
+        margin: 0;
+        padding: 20px;
+        display: flex;
+        justify-content: center;
+    }
+
+    .container {
+        width: 100%;
+        max-width: 520px;
+        background: var(--white);
+        padding: 25px;
+        border-radius: 14px;
+        box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+    }
+
+    h2 {
+        text-align: center;
+        color: var(--primary);
+        margin-top: 0;
+    }
+
+    label {
+        display: block;
+        font-weight: bold;
+        margin-bottom: 6px;
+        color: var(--text);
+    }
+
+    input {
+        width: 100%;
+        padding: 12px;
+        border-radius: 8px;
+        border: 1px solid #ccc;
+        margin-bottom: 18px;
+        font-size: 16px;
+        box-sizing: border-box;
+    }
+
+    button {
+        width: 100%;
+        padding: 14px;
+        background: var(--primary);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        font-size: 16px;
+        font-weight: bold;
+    }
+
+    button:hover {
+        background: var(--primary-dark);
+    }
+
+    .expense-list {
+        margin-top: 18px;
+        background: #fafafa;
+        border: 1px solid #ddd;
+        border-radius: 10px;
+        padding: 12px;
+    }
+
+    .expense-item {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 0;
+        border-bottom: 1px solid #eee;
+    }
+
+    .expense-item:last-child {
+        border-bottom: none;
+    }
+
+    .result-box {
+        margin-top: 20px;
+        padding: 15px;
+        border-radius: 10px;
+        background: #eefdf3;
+        border-left: 6px solid var(--primary);
+        font-size: 16px;
+    }
+
+    .warning {
+        background: #ffeaea;
+        border-left: 6px solid var(--danger);
+    }
+</style>
+</head>
+
+<body>
+<div class="container">
+    <h2>Expense Limit Checker</h2>
+
+    <label>Expense Name</label>
+    <input type="text" id="expenseName" placeholder="e.g. Food, Transport" />
+
+    <label>Amount (RM)</label>
+    <input type="number" id="expenseAmount" placeholder="e.g. 50" />
+
+    <button onclick="addExpense()">Add Expense</button>
+
+    <label style="margin-top:20px;">Spending Limit (RM)</label>
+    <input type="number" id="limitAmount" placeholder="e.g. 200" oninput="calculateTotal()" />
+
+    <div id="expenseList" class="expense-list" style="display:none;"></div>
+
+    <div id="resultBox" class="result-box" style="display:none;"></div>
+
+</div>
+
+<script>
+    let expenses = [];
+
+    function addExpense() {
+        const name = document.getElementById("expenseName").value;
+        const amount = Number(document.getElementById("expenseAmount").value);
+
+        if (!name || !amount) {
+            alert("Please enter item name and amount!");
+            return;
+        }
+
+        expenses.push({ name, amount });
+
+        document.getElementById("expenseName").value = "";
+        document.getElementById("expenseAmount").value = "";
+
+        displayExpenses();
+        calculateTotal();
+    }
+
+    function displayExpenses() {
+        const listDiv = document.getElementById("expenseList");
+        listDiv.innerHTML = "";
+
+        expenses.forEach(expense => {
+            listDiv.innerHTML += `
+                <div class="expense-item">
+                    <span>${expense.name}</span>
+                    <span>RM ${expense.amount.toFixed(2)}</span>
+                </div>
+            `;
+        });
+
+        listDiv.style.display = "block";
+    }
+
+    function calculateTotal() {
+        const total = expenses.reduce((t, item) => t + item.amount, 0);
+        const limit = Number(document.getElementById("limitAmount").value);
+        const resultBox = document.getElementById("resultBox");
+
+        if (!limit) {
+            resultBox.style.display = "none";
+            return;
+        }
+
+        if (total > limit) {
+            resultBox.className = "result-box warning";
+            resultBox.innerHTML = `
+                <strong>Total: RM ${total.toFixed(2)}</strong><br>
+                ⚠ You are OVER the limit!
+            `;
+        } else {
+            resultBox.className = "result-box";
+            resultBox.innerHTML = `
+                <strong>Total: RM ${total.toFixed(2)}</strong><br>
+                You are within the limit.
+            `;
+        }
+
+        resultBox.style.display = "block";
+    }
+
+    // Register Service Worker
+    if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("service-worker.js")
+        .then(() => console.log("Service Worker Registered"));
+    }
+</script>
+
+</body>
+</html>
